@@ -186,6 +186,9 @@ export default class TabTrayPlugin extends Plugin {
 			// sidebar's open-tab sections correct on the very first paint.
 			this.#tracker.rescan();
 			this.#probeCompactPinnedRow();
+			// The static probe above only proves the header shape; this is the
+			// one that proves the pinned indicator still exists.
+			this.#controller.verifyCompactRow();
 			this.#pinnedRow.start();
 		});
 	}

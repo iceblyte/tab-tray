@@ -18,6 +18,7 @@ import { RecentClosedModal } from './ui/recent-closed-modal';
 import { VIEW_TYPE_GROUPS } from './ui/view-types';
 import type { CloseTracker } from './workspace/close-tracker';
 import type { ClosedEntry, ClosedStack, CloseReason } from './workspace/closed-stack';
+import { verifyPinnedIndicator } from './workspace/compat';
 import type { WorkspaceExecutor } from './workspace/execute';
 import type { FileFollow } from './workspace/file-follow';
 import type { PinTracker } from './workspace/pin-tracker';
@@ -79,6 +80,8 @@ export class TrayController {
 	#state: RuntimeState;
 	#revision = 0;
 	#firstExpandShown = false;
+	/** D18: the runtime probe runs at most once per session. */
+	#compactVerified = false;
 
 	constructor(deps: ControllerDeps) {
 		this.#app = deps.app;
@@ -107,7 +110,12 @@ export class TrayController {
 			this.#store.on('reject', (reason) => this.#onReject(reason)),
 			this.#tracker.onChange(() => this.#refresh()),
 			this.#tracker.onPinChange((path, pinned) => {
-				if (pinned) this.#removePinnedMember(path);
+				if (pinned) {
+					this.#removePinnedMember(path);
+					// D18 runtime half: a pin is the first moment the check can
+					// answer "does this header show its indicator?".
+					this.verifyCompactRow();
+				}
 			}),
 			this.#fileFollow.onChange(() => this.#refresh()),
 			this.#i18n.onChange(() => this.#refresh()),
@@ -442,6 +450,24 @@ export class TrayController {
 		if (result.ok && languageChanged) this.#i18n.notify();
 	}
 
+	/**
+	 * D18 runtime half — closes the gap the static probe cannot see.
+	 *
+	 * The static probe only proves the header shape; `pinned-row.ts` also needs
+	 * the pinned indicator to exist. If the host renames it, the switch stays on
+	 * and nothing happens, which is the one failure mode a user cannot explain.
+	 *
+	 * Safe to call at any time: with no pinned tab there is no evidence, and a
+	 * `pending` answer retries rather than concluding. The header paints a frame
+	 * or two after the pin, so an immediate single read would be a false
+	 * negative.
+	 */
+	verifyCompactRow(): void {
+		if (this.#compactVerified) return;
+		if (!this.#state.data.settings.compactPinnedRowAvailable) return;
+		this.#attemptCompactVerify(0);
+	}
+
 	/** F1 + F9 live in one list; the old mode switch is gone. */
 	async openSidebar(): Promise<void> {
 		await this.#revealView(VIEW_TYPE_GROUPS, 'left');
@@ -576,6 +602,26 @@ export class TrayController {
 	#notify(message: string, kind: NoticeKind, duration = 5000): void {
 		const notice = new Notice(message, duration);
 		notice.containerEl.addClass('tab-tray-notice', `tab-tray-notice-${kind}`);
+	}
+
+	/** Three short attempts, then the verdict stands for the session. */
+	#attemptCompactVerify(attempt: number): void {
+		window.setTimeout(() => {
+			if (this.#compactVerified) return;
+
+			const probe = verifyPinnedIndicator(this.#app);
+			if (probe.status === 'pending') {
+				if (attempt < 2) this.#attemptCompactVerify(attempt + 1);
+				return;
+			}
+
+			this.#compactVerified = true;
+			if (probe.status === 'ok') return;
+
+			// Degrade visibly (P4): grey the switch out and say why once.
+			this.updateSettings({ compactPinnedRowAvailable: false });
+			this.#notify(this.#i18n.t('notice.compactUnavailable'), 'warn', 8000);
+		}, 120);
 	}
 
 	/**
