@@ -117,7 +117,10 @@ export const zhCN: Record<I18nKey, string> = {
 	'notice.compactUnavailable': '紧凑固定行在当前 Obsidian 版本不可用，不影响分组功能。',
 	'notice.rejected': '操作被拒绝（{reason}）。',
 
-	'panel.empty': '还没有分组——右键文件「添加到分组」，或把文件拖到这里。',
+	'panel.guide.title': '三步用起来',
+	'panel.guide.add': '右键任意文件 →「添加到分组」',
+	'panel.guide.expand': '点分组上的 » 展开标签，« 收起',
+	'panel.guide.pin': '固定某个标签会把它移出分组，且保持固定',
 
 	'settings.subtitle': '分组侧边栏 + 紧凑固定行',
 	'settings.general.title': '常规',

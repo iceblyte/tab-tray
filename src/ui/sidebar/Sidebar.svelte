@@ -701,7 +701,20 @@
 			{/if}
 
 			{#if isEmpty}
-				<div class="tm-empty">{query.trim() ? t('tabs.noResults') : t('panel.empty')}</div>
+				{#if query.trim()}
+					<div class="tm-empty">{t('tabs.noResults')}</div>
+				{:else}
+					<!-- H8: the first screen a new user sees. Three steps, in the order
+					     they actually happen; the old one-liner only named the first. -->
+					<div class="tm-guide">
+						<div class="tm-guide-title">{t('panel.guide.title')}</div>
+						<ol class="tm-guide-steps">
+							<li>{t('panel.guide.add')}</li>
+							<li>{t('panel.guide.expand')}</li>
+							<li>{t('panel.guide.pin')}</li>
+						</ol>
+					</div>
+				{/if}
 			{/if}
 
 			{#each visibleGroups as { group, members } (group.id)}

@@ -743,6 +743,33 @@ body.theme-light {
 	color: var(--tt-text-faint);
 }
 
+/* ---------- first-run guide (H8) ---------- */
+.tab-tray-view .tt-tabs .tm-guide {
+	margin: 10px 4px 4px;
+	padding: 12px 14px;
+	border: 1px dashed var(--tt-border);
+	border-radius: 8px;
+}
+
+.tab-tray-view .tt-tabs .tm-guide-title {
+	margin-bottom: 8px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--tt-text-normal);
+}
+
+.tab-tray-view .tt-tabs .tm-guide-steps {
+	margin: 0;
+	padding-inline-start: 18px;
+	font-size: 12px;
+	line-height: 1.75;
+	color: var(--tt-text-muted);
+}
+
+.tab-tray-view .tt-tabs .tm-guide-steps li::marker {
+	color: var(--tt-accent);
+}
+
 /* ---------- compact pinned row (F4) ----------
    In-place restyle only: a class, `order` and a width. No DOM is moved. */
 .workspace-tab-header.tab-tray-pinned-compact {

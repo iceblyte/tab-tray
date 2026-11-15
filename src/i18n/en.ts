@@ -131,7 +131,10 @@ export const en = {
 	'notice.rejected': 'The change was rejected ({reason}).',
 
 	// Merged sidebar
-	'panel.empty': 'No groups yet — right-click a file → “Add to group”, or drop files here.',
+	'panel.guide.title': 'Three steps to a working tray',
+	'panel.guide.add': 'Right-click any file → “Add to group”',
+	'panel.guide.expand': 'Press » on a group to open its tabs; « closes them again',
+	'panel.guide.pin': 'Pinning a tab moves it out of its group, and it stays pinned',
 
 	// Settings
 	'settings.subtitle': 'Group sidebar + compact pinned row',
