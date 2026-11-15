@@ -260,6 +260,47 @@ body.theme-light {
 	transform: rotate(-90deg);
 }
 
+/* One button per head: chevron, dot, name and count live inside it, so a row
+   has a single tab stop and the chevron is decorative rather than a second
+   control next to the name. */
+.tab-tray-view .hopen {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	padding: 0;
+	background: none;
+	border: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.tab-tray-view .hopen:focus-visible {
+	outline: 2px solid var(--tt-accent);
+	outline-offset: -2px;
+	border-radius: 5px;
+}
+
+.tab-tray-view .htwist {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	margin-inline-start: -2px;
+	color: var(--tt-text-faint);
+}
+
+.tab-tray-view .group.folded .htwist svg,
+.tab-tray-view .tsec.folded .htwist svg {
+	transform: rotate(-90deg);
+}
+
 .tab-tray-view .gdot {
 	width: 10px;
 	height: 10px;
@@ -348,6 +389,41 @@ body.theme-light {
 .tab-tray-view .member:hover {
 	background: var(--tt-hover);
 	color: var(--tt-text-normal);
+}
+
+/* The row is a `role="group"`, not a button: the name is the button and the ×
+   is its own, so Tab stops once per action instead of twice on one row and the
+   screen reader never reports a button inside a button. */
+.tab-tray-view .member .mopen {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	padding: 0;
+	background: none;
+	border: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.tab-tray-view .member .mopen:focus-visible {
+	outline: 2px solid var(--tt-accent);
+	outline-offset: -2px;
+	border-radius: 4px;
+}
+
+/* Keyboard focus has to be visible: the two inputs below opt out of the native
+   ring, so they get the same treatment on `:focus-visible` only. */
+.tab-tray-view .tt-tabs .tm-search:focus-visible,
+.tab-tray-view .rename:focus-visible,
+.tab-tray-view button:focus-visible {
+	outline: 2px solid var(--tt-accent);
+	outline-offset: -2px;
 }
 
 .tab-tray-view .member .micon {

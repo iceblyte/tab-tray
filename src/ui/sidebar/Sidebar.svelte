@@ -150,22 +150,13 @@
 	}
 
 	/**
-	 * A click on the row folds the list, nothing else. Opening and closing the
+	 * A click on the head folds the list, nothing else. Opening and closing the
 	 * group's tabs is what the two chevron buttons are for — the row used to do
 	 * both, so aiming at the twist often hit the row and closed tabs instead.
+	 *
+	 * The folding click now lives on the head's own button, which is why there
+	 * is no row-level handler here any more.
 	 */
-	function onGroupClick(event: MouseEvent, group: Group): void {
-		if (isInteractive(event.target) || renamingId) return;
-		foldSection(group.id);
-	}
-
-	function onGroupKeydown(event: KeyboardEvent, group: Group): void {
-		if (event.key !== 'Enter' && event.key !== ' ') return;
-		if (isInteractive(event.target)) return;
-		event.preventDefault();
-		foldSection(group.id);
-	}
-
 	function expandGroup(event: MouseEvent, group: Group): void {
 		event.stopPropagation();
 		void controller.expandGroup(group.id, event.ctrlKey || event.metaKey ? 'append' : 'replace');
@@ -244,12 +235,6 @@
 		openMember(path, event.ctrlKey || event.metaKey);
 	}
 
-	function onMemberKeydown(event: KeyboardEvent, path: string): void {
-		if (event.key !== 'Enter' && event.key !== ' ') return;
-		event.preventDefault();
-		openMember(path, event.ctrlKey || event.metaKey);
-	}
-
 	function removeMember(event: MouseEvent, groupId: string, path: string): void {
 		event.stopPropagation();
 		controller.removeMember(groupId, path);
@@ -271,12 +256,6 @@
 
 	function onEntryClick(entry: TabListEntry): void {
 		void controller.focusTab(entry.path);
-	}
-
-	function onEntryKeydown(event: KeyboardEvent, entry: TabListEntry): void {
-		if (event.key !== 'Enter' && event.key !== ' ') return;
-		event.preventDefault();
-		onEntryClick(entry);
 	}
 
 	function closeEntry(event: MouseEvent, entry: TabListEntry): void {
@@ -593,12 +572,16 @@
 
 {#snippet tabRow(entry: TabListEntry)}
 	{@const canDrag = entry.isVaultFile && !entry.pinned}
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<!-- The row only carries drag and the context menu; both actions live on
+	     the buttons inside it, which is where keyboard and screen-reader users
+	     reach them. -->
 	<div
 		class="member tentry"
 		class:active-row={entry.active}
 		draggable={canDrag && !query.trim()}
-		role="button"
-		tabindex="0"
+		role="group"
+		aria-label={displayName(entry.path)}
 		title={entry.path}
 		onmousedown={rememberPress}
 		ondragstart={(event) => {
@@ -609,29 +592,34 @@
 			startOpenTabDrag(event, entry.path);
 		}}
 		ondragend={endDrag}
-		onclick={() => onEntryClick(entry)}
-		onkeydown={(event) => onEntryKeydown(event, entry)}
 		oncontextmenu={(event) => onTabContextMenu(event, entry)}
 	>
-		<Icon name={iconForPath(entry.path)} size={16} cls="micon" />
-		<span class="mname" title={entry.path}>{displayName(entry.path)}</span>
-		{#if entry.paneCount > 1}
-			<span class="tpane" title={t('tabs.badge.panesHint', { count: entry.paneCount })}>
-				{t('tabs.badge.panes', { count: entry.paneCount })}
-			</span>
-		{/if}
-		{#if isPopout(entry)}
-			<span class="tpane" title={t('tabs.badge.popoutHint')}>
-				{t('tabs.badge.popout')}
-			</span>
-		{/if}
-		{#if entry.pinned}
-			<Icon name="pin" size={12} cls="mpin" />
-		{/if}
-		{#if !entry.isVaultFile}
-			<span class="tflag">{t('tabs.badge.external')}</span>
-		{/if}
-		<button class="mx" title={t('tabs.close')} onclick={(event) => closeEntry(event, entry)}>
+		<button type="button" class="mopen" onclick={() => onEntryClick(entry)}>
+			<Icon name={iconForPath(entry.path)} size={16} cls="micon" />
+			<span class="mname" title={entry.path}>{displayName(entry.path)}</span>
+			{#if entry.paneCount > 1}
+				<span class="tpane" title={t('tabs.badge.panesHint', { count: entry.paneCount })}>
+					{t('tabs.badge.panes', { count: entry.paneCount })}
+				</span>
+			{/if}
+			{#if isPopout(entry)}
+				<span class="tpane" title={t('tabs.badge.popoutHint')}>
+					{t('tabs.badge.popout')}
+				</span>
+			{/if}
+			{#if entry.pinned}
+				<Icon name="pin" size={12} cls="mpin" />
+			{/if}
+			{#if !entry.isVaultFile}
+				<span class="tflag">{t('tabs.badge.external')}</span>
+			{/if}
+		</button>
+		<button
+			class="mx"
+			aria-label={t('tabs.close')}
+			title={t('tabs.close')}
+			onclick={(event) => closeEntry(event, entry)}
+		>
 			<Icon name="x" size={12} />
 		</button>
 	</div>
@@ -650,8 +638,10 @@
 		<div class="tm-tools">
 			<input
 				class="tm-search"
+				type="search"
 				bind:value={query}
 				placeholder={t('tabs.search')}
+				aria-label={t('tabs.search')}
 				onkeydown={(event) => {
 					if (event.key === 'Escape') query = '';
 				}}
@@ -671,34 +661,33 @@
 					role="group"
 					aria-label={sectionName(section.kind)}
 				>
-					<div
-						class="tsec-head"
-						role="button"
-						tabindex="0"
-						onclick={() => foldSection(section.id)}
-						onkeydown={(event) => {
-							if (event.key === 'Enter' || event.key === ' ') {
-								event.preventDefault();
-								foldSection(section.id);
-							}
-						}}
-					>
-						<button type="button" class="twist" onclick={(event) => toggleFold(event, section.id)}>
-							<Icon name="chevron-down" size={14} />
+					<!-- One button for the whole head: clicking the name folds, and
+					     the chevron inside it is decorative rather than a second
+					     control on the same row. -->
+					<div class="tsec-head">
+						<button
+							type="button"
+							class="hopen"
+							aria-expanded={!isFolded(section.id)}
+							aria-controls={`tt-sec-${section.id}`}
+							aria-label={sectionName(section.kind)}
+							onclick={() => foldSection(section.id)}
+						>
+							<Icon name="chevron-down" size={14} cls="htwist" />
+							{#if section.kind === 'pinned'}
+								<Icon name="pin" size={13} cls="tsec-icon" />
+							{:else}
+								<span class="gdot tt-dot-muted"></span>
+							{/if}
+							<span class="tsec-name">{sectionName(section.kind)}</span>
+							<span class="gcount" class:has={section.entries.length > 0}>
+								{section.entries.length}
+							</span>
 						</button>
-						{#if section.kind === 'pinned'}
-							<Icon name="pin" size={13} cls="tsec-icon" />
-						{:else}
-							<span class="gdot tt-dot-muted"></span>
-						{/if}
-						<span class="tsec-name">{sectionName(section.kind)}</span>
-						<span class="gcount" class:has={section.entries.length > 0}>
-							{section.entries.length}
-						</span>
 					</div>
 
 					{#if !isFolded(section.id) && section.entries.length > 0}
-						<div class="members">
+						<div class="members" id={`tt-sec-${section.id}`}>
 							{#each section.entries as entry (entry.path)}
 								{@render tabRow(entry)}
 							{/each}
@@ -732,32 +721,35 @@
 						<div class="drop-line"></div>
 					{/if}
 
+					<!-- Drag and the row-level click stay on the container; every
+					     action is a real button inside it. -->
+					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 					<div
 						class="ghead"
 						class:drop-target={memberDrop?.groupId === group.id && memberDrop.beforePath === null}
 						draggable="true"
-						role="button"
-						tabindex="0"
+						role="group"
+						aria-label={group.name}
 						title={isFolded(group.id) ? t('group.unfold') : t('group.fold')}
 						onmousedown={rememberPress}
 						ondragstart={(event) => startGroupDrag(event, group.id)}
 						ondragend={endDrag}
 						ondragover={(event) => onHeadDragOver(event, group.id)}
 						ondrop={(event) => onHeadDrop(event, group.id)}
-						onclick={(event) => onGroupClick(event, group)}
-						onkeydown={(event) => onGroupKeydown(event, group)}
 					>
-						<button
-							type="button"
-							class="twist"
-							title={isFolded(group.id) ? t('group.unfold') : t('group.fold')}
-							onclick={(event) => toggleFold(event, group.id)}
-						>
-							<Icon name="chevron-down" size={14} />
-						</button>
-						<span class="gdot"></span>
-
 						{#if renamingId === group.id}
+							<button
+								type="button"
+								class="twist"
+								aria-expanded={!isFolded(group.id)}
+								aria-controls={`tt-grp-${group.id}`}
+								aria-label={isFolded(group.id) ? t('group.unfold') : t('group.fold')}
+								title={isFolded(group.id) ? t('group.unfold') : t('group.fold')}
+								onclick={(event) => toggleFold(event, group.id)}
+							>
+								<Icon name="chevron-down" size={14} />
+							</button>
+							<span class="gdot"></span>
 							<input
 								class="rename"
 								bind:this={renameInput}
@@ -768,21 +760,49 @@
 								onclick={(event) => event.stopPropagation()}
 							/>
 							<span class="rename-acts">
-								<button class="gact" title={t('group.renameConfirm')} onclick={commitRename}>
+								<button
+									class="gact"
+									aria-label={t('group.renameConfirm')}
+									title={t('group.renameConfirm')}
+									onclick={commitRename}
+								>
 									<Icon name="check" size={14} />
 								</button>
-								<button class="gact" title={t('group.renameCancel')} onclick={cancelRename}>
+								<button
+									class="gact"
+									aria-label={t('group.renameCancel')}
+									title={t('group.renameCancel')}
+									onclick={cancelRename}
+								>
 									<Icon name="x" size={14} />
 								</button>
 							</span>
 						{:else}
-							<span class="gname">{group.name}</span>
-							<span class="gcount" class:has={open > 0} title={t('group.count', { open, total })}>
-								{open}/{total}
-							</span>
+							<button
+								type="button"
+								class="hopen"
+								aria-expanded={!isFolded(group.id)}
+								aria-controls={`tt-grp-${group.id}`}
+								onclick={(event) => {
+									event.stopPropagation();
+									foldSection(group.id);
+								}}
+							>
+								<Icon name="chevron-down" size={14} cls="htwist" />
+								<span class="gdot"></span>
+								<span class="gname">{group.name}</span>
+								<span
+									class="gcount"
+									class:has={open > 0}
+									title={t('group.count', { open, total })}
+								>
+									{open}/{total}
+								</span>
+							</button>
 							<span class="gacts">
 								<button
 									class="gact"
+									aria-label={t('group.expand')}
 									title={t('group.expand')}
 									onclick={(event) => expandGroup(event, group)}
 								>
@@ -790,6 +810,7 @@
 								</button>
 								<button
 									class="gact"
+									aria-label={t('group.collapse')}
 									title={t('group.collapse')}
 									onclick={(event) => collapseGroup(event, group)}
 								>
@@ -797,6 +818,7 @@
 								</button>
 								<button
 									class="gact"
+									aria-label={t('group.more')}
 									title={t('group.more')}
 									onclick={(event) => toggleMenu(event, group.id)}
 								>
@@ -807,53 +829,61 @@
 					</div>
 
 					{#if !isFolded(group.id)}
-						<div class="members">
+						<div class="members" id={`tt-grp-${group.id}`}>
 							{#each members as member (member.path)}
 								{@const tab = tabMap.get(member.path)}
 								{#if memberDrop?.groupId === group.id && memberDrop.beforePath === member.path}
 									<div class="drop-line"></div>
 								{/if}
+								<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+								<!-- Drag and context menu on the row; open and remove are
+								     buttons inside it. -->
 								<div
 									class="member tentry"
 									class:msusp={state.pinned.has(member.path)}
 									class:mmiss={state.missing.has(member.path)}
 									class:active-row={tab?.active === true}
 									draggable={!query.trim()}
-									role="button"
-									tabindex="0"
+									role="group"
+									aria-label={baseName(member.path)}
 									title={memberHint(member.path)}
 									onmousedown={rememberPress}
 									ondragstart={(event) => startMemberDrag(event, group.id, member.path)}
 									ondragend={endDrag}
 									ondragover={(event) => onMemberDragOver(event, group.id, member.path)}
 									ondrop={(event) => onMemberDrop(event, group.id)}
-									onclick={(event) => onMemberClick(event, member.path)}
-									onkeydown={(event) => onMemberKeydown(event, member.path)}
 									oncontextmenu={(event) => onMemberContextMenu(event, member.path)}
 								>
-									<Icon name={iconForPath(member.path)} size={16} cls="micon" />
-									<span class="mname">{baseName(member.path)}</span>
-									{#if tab && tab.paneCount > 1}
-										<span
-											class="tpane"
-											title={t('tabs.badge.panesHint', { count: tab.paneCount })}
-										>
-											{t('tabs.badge.panes', { count: tab.paneCount })}
-										</span>
-									{/if}
-									{#if tab && isPopout(tab)}
-										<span class="tpane" title={t('tabs.badge.popoutHint')}>
-											{t('tabs.badge.popout')}
-										</span>
-									{/if}
-									{#if state.pinned.has(member.path)}
-										<Icon name="pin" size={12} cls="mpin" />
-									{/if}
-									{#if state.missing.has(member.path)}
-										<span class="mflag">{t('member.missing')}</span>
-									{/if}
+									<button
+										type="button"
+										class="mopen"
+										onclick={(event) => onMemberClick(event, member.path)}
+									>
+										<Icon name={iconForPath(member.path)} size={16} cls="micon" />
+										<span class="mname">{baseName(member.path)}</span>
+										{#if tab && tab.paneCount > 1}
+											<span
+												class="tpane"
+												title={t('tabs.badge.panesHint', { count: tab.paneCount })}
+											>
+												{t('tabs.badge.panes', { count: tab.paneCount })}
+											</span>
+										{/if}
+										{#if tab && isPopout(tab)}
+											<span class="tpane" title={t('tabs.badge.popoutHint')}>
+												{t('tabs.badge.popout')}
+											</span>
+										{/if}
+										{#if state.pinned.has(member.path)}
+											<Icon name="pin" size={12} cls="mpin" />
+										{/if}
+										{#if state.missing.has(member.path)}
+											<span class="mflag">{t('member.missing')}</span>
+										{/if}
+									</button>
 									<button
 										class="mx"
+										aria-label={t('member.remove')}
 										title={t('member.remove')}
 										onclick={(event) => removeMember(event, group.id, member.path)}
 									>
