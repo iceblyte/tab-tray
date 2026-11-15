@@ -76,6 +76,7 @@ export const en = {
 	'cmd.collapseAllGroups': 'Collapse all groups',
 	'cmd.reopenClosed': 'Reopen closed tabs',
 	'cmd.recentClosed': 'Recently closed…',
+	'cmd.copyDebugInfo': 'Copy debug info',
 
 	// Recently closed (H1)
 	'modal.recentClosed.title': 'Recently closed',
@@ -102,6 +103,8 @@ export const en = {
 	'notice.reopenEmpty': 'Nothing has been closed yet.',
 	'notice.undo': 'Undo',
 	'notice.closedTabs': 'Closed {count} tabs.',
+	'notice.debugCopied': 'Debug info copied to the clipboard.',
+	'notice.debugCopyFailed': 'Could not write to the clipboard.',
 	'notice.pinnedBlocked': 'This tab is pinned — unpin it before adding it to a group.',
 	'notice.externalBlocked': 'Files outside the vault cannot be added to a group.',
 	'notice.moved': 'Moved from “{from}” to “{to}”.',

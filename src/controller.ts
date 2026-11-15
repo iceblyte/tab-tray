@@ -1,4 +1,5 @@
-import { type App, Notice, type WorkspaceLeaf } from 'obsidian';
+import { type App, Notice, Platform, type WorkspaceLeaf } from 'obsidian';
+import { recentLogs } from './core/log-buffer';
 import type { RejectReason, StoreNotice, TrayStore } from './core/store';
 import {
 	COLOR_KEYS,
@@ -18,7 +19,7 @@ import { RecentClosedModal } from './ui/recent-closed-modal';
 import { VIEW_TYPE_GROUPS } from './ui/view-types';
 import type { CloseTracker } from './workspace/close-tracker';
 import type { ClosedEntry, ClosedStack, CloseReason } from './workspace/closed-stack';
-import { verifyPinnedIndicator } from './workspace/compat';
+import { probeCompactPinnedRow, verifyPinnedIndicator } from './workspace/compat';
 import type { WorkspaceExecutor } from './workspace/execute';
 import type { FileFollow } from './workspace/file-follow';
 import type { PinTracker } from './workspace/pin-tracker';
@@ -60,6 +61,10 @@ export interface ControllerDeps {
 	i18n: I18n;
 	closedStack: ClosedStack;
 	closeTracker: CloseTracker;
+	/** Shown in the debug dump; the controller has no access to the manifest. */
+	version: string;
+	/** Absolute-or-vault path of `data.json`, for the same dump. */
+	dataPath: string;
 }
 
 type NoticeKind = 'info' | 'warn' | 'error' | 'ok';
@@ -73,6 +78,8 @@ export class TrayController {
 	readonly #i18n: I18n;
 	readonly #closedStack: ClosedStack;
 	readonly #closeTracker: CloseTracker;
+	readonly #version: string;
+	readonly #dataPath: string;
 
 	readonly #listeners = new Set<(state: RuntimeState) => void>();
 	readonly #unsubs: Array<() => void> = [];
@@ -92,6 +99,8 @@ export class TrayController {
 		this.#i18n = deps.i18n;
 		this.#closedStack = deps.closedStack;
 		this.#closeTracker = deps.closeTracker;
+		this.#version = deps.version;
+		this.#dataPath = deps.dataPath;
 		this.#state = this.#compute();
 	}
 
@@ -477,6 +486,23 @@ export class TrayController {
 		this.#notify(message, kind, duration);
 	}
 
+	/**
+	 * H5 — the diagnostic exit.
+	 *
+	 * Copy, never upload. A report like "the pinned row stopped collapsing" is
+	 * unanswerable without the host version, the probe verdict and the settings
+	 * that decide the code path, and asking a user to type those out is how
+	 * issues die.
+	 */
+	async copyDebugInfo(): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(this.#debugInfo());
+			this.#notify(this.#i18n.t('notice.debugCopied'), 'ok');
+		} catch {
+			this.#notify(this.#i18n.t('notice.debugCopyFailed'), 'error');
+		}
+	}
+
 	// --------------------------------------------------------------- internals
 
 	#compute(): RuntimeState {
@@ -604,6 +630,30 @@ export class TrayController {
 		notice.containerEl.addClass('tab-tray-notice', `tab-tray-notice-${kind}`);
 	}
 
+	/**
+	 * The text behind "Copy debug info": facts a maintainer cannot guess from a
+	 * screenshot, and nothing that identifies the user's notes.
+	 */
+	#debugInfo(): string {
+		const data = this.#state.data;
+		const members = data.groups.reduce((total, group) => total + group.members.length, 0);
+		const probe = probeCompactPinnedRow(this.#app);
+		const host = this.#app as unknown as { version?: string };
+
+		return [
+			`Tab Tray ${this.#version}`,
+			`Obsidian ${host.version ?? 'unknown'} (${platformName()})`,
+			`groups ${data.groups.length} · members ${members} · open tabs ${this.#state.tabs.length}`,
+			`compactPinnedRow ${data.settings.compactPinnedRow} · available ${data.settings.compactPinnedRowAvailable}`,
+			`probe ${probe.status}${probe.status === 'unsupported' ? ` — ${probe.reason}` : ''}`,
+			`groupColors ${data.settings.groupColors} · softLimit ${data.settings.softLimit}`,
+			`recently closed ${this.#closedStack.size}`,
+			`data ${this.#dataPath}`,
+			'',
+			...recentLogs(30),
+		].join('\n');
+	}
+
 	/** Three short attempts, then the verdict stands for the session. */
 	#attemptCompactVerify(attempt: number): void {
 		window.setTimeout(() => {
@@ -709,4 +759,11 @@ export class TrayController {
 		await leaf.setViewState({ type, active: true });
 		await this.#app.workspace.revealLeaf(leaf);
 	}
+}
+
+function platformName(): string {
+	if (Platform.isMacOS) return 'macOS';
+	if (Platform.isWin) return 'Windows';
+	if (Platform.isLinux) return 'Linux';
+	return 'unknown';
 }

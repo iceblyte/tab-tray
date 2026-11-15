@@ -1,5 +1,6 @@
 import { moment, Notice, Plugin } from 'obsidian';
 import { TrayController } from './controller';
+import { logLine } from './core/log-buffer';
 import { type PersistEvent, PersistenceEngine } from './core/persist';
 import type { ObsidianPort } from './core/port';
 import { type MemberGate, TrayStore } from './core/store';
@@ -131,6 +132,8 @@ export default class TabTrayPlugin extends Plugin {
 			i18n: this.#i18n,
 			closedStack: this.#closedStack,
 			closeTracker: this.#closeTracker,
+			version: this.manifest.version,
+			dataPath: `${this.#pluginDir()}/data.json`,
 		});
 		this.#pinnedRow = new PinnedRow(this.app, this.#controller);
 
@@ -291,6 +294,9 @@ export default class TabTrayPlugin extends Plugin {
 			now: () => Date.now(),
 			log: (message, ...args) => {
 				console.debug(message, ...args);
+				// H5: the same lines end up in "Copy debug info", so a user
+				// reporting a problem can paste the trail without devtools.
+				logLine(message, ...args);
 			},
 		};
 	}

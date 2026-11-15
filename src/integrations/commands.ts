@@ -104,6 +104,12 @@ export class CommandRegistry {
 				void this.#controller.openSidebar();
 			},
 		});
+		commands.set('copy-debug-info', {
+			name: t.t('cmd.copyDebugInfo'),
+			callback: () => {
+				void this.#controller.copyDebugInfo();
+			},
+		});
 		commands.set('collapse-all-groups', {
 			name: t.t('cmd.collapseAllGroups'),
 			callback: () => {

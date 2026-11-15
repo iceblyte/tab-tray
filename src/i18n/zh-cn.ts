@@ -68,6 +68,7 @@ export const zhCN: Record<I18nKey, string> = {
 	'cmd.collapseAllGroups': '收起全部分组',
 	'cmd.reopenClosed': '重新打开关闭的标签',
 	'cmd.recentClosed': '最近关闭的标签…',
+	'cmd.copyDebugInfo': '复制调试信息',
 
 	// 最近关闭（H1）
 	'modal.recentClosed.title': '最近关闭',
@@ -93,6 +94,8 @@ export const zhCN: Record<I18nKey, string> = {
 	'notice.reopenEmpty': '还没有关闭过标签。',
 	'notice.undo': '撤销',
 	'notice.closedTabs': '已关闭 {count} 个标签。',
+	'notice.debugCopied': '调试信息已复制到剪贴板。',
+	'notice.debugCopyFailed': '无法写入剪贴板。',
 	'notice.pinnedBlocked': '该标签已固定，请先取消固定再加入分组。',
 	'notice.externalBlocked': '库外文件不支持加入分组。',
 	'notice.moved': '已从「{from}」移动到「{to}」。',
