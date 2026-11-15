@@ -127,6 +127,27 @@ change, no new feature.
   everything closed since the session started, with search.
 - The list is memory-only and capped at 20. Closing a popout window does not
   fill it: losing a window on purpose is not a mistake to undo.
+- **Copy debug info** — one command copies the plugin and host versions, the
+  feature-probe verdict, the counts and the last log lines. Nothing is uploaded,
+  and no note content is included.
+- The first-run screen is now a three-step guide instead of a single sentence.
+
+### Fixed
+
+- The compact pinned row is verified at runtime, not only at startup: when the
+  host renames its pinned indicator the switch is now greyed out with an
+  explanation instead of silently doing nothing.
+- A sidebar dragged into a popout window could not dismiss its own menu or
+  colour palette, because its listeners were bound to the main document.
+  Popouts restored from a saved layout also missed the tab menu entry.
+- Rows were buttons containing buttons, so Tab stopped twice on one row and a
+  screen reader announced a button inside a button. Each row now has one control
+  per action, with `aria-expanded` on the fold buttons and labels on the icon
+  buttons.
+- Keyboard focus is visible again in the sidebar; the search and rename fields
+  no longer suppress the focus ring.
+- The duplicate "Open tab manager" command is labelled as legacy. It keeps
+  working for one release so a bound hotkey does not break.
 
 [1.0.3]: https://github.com/iceblyte/tab-tray/releases/tag/1.0.3
 [1.0.2]: https://github.com/iceblyte/tab-tray/releases/tag/1.0.2
