@@ -60,14 +60,26 @@ export function registerMenus(plugin: Plugin, controller: TrayController): void 
 		}
 	};
 
-	plugin.registerDomEvent(document, 'contextmenu', supplement);
-
 	// Popout windows have their own document, and their tab headers deserve the
-	// same entry. The event is cheap to register and is removed on unload.
+	// same entry. `window-open` only covers windows opened after this runs, so
+	// popouts that were already restored from the layout need their own pass —
+	// and the WeakSet keeps a document from being registered twice.
+	const bound = new WeakSet<Document>();
+	const bindDocument = (doc: Document | null | undefined) => {
+		if (!doc || bound.has(doc)) return;
+		bound.add(doc);
+		plugin.registerDomEvent(doc, 'contextmenu', supplement);
+	};
+
+	bindDocument(document);
+	bindDocument(plugin.app.workspace.containerEl?.ownerDocument);
+	plugin.app.workspace.iterateAllLeaves((leaf) => {
+		bindDocument(leaf.view?.containerEl?.ownerDocument);
+	});
+
 	plugin.registerEvent(
 		plugin.app.workspace.on('window-open', (_windowEl, win) => {
-			if (!win?.document) return;
-			plugin.registerDomEvent(win.document, 'contextmenu', supplement);
+			bindDocument(win?.document);
 		}),
 	);
 }

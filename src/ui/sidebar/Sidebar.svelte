@@ -568,9 +568,28 @@
 		paletteGroupId = null;
 		if (renamingId) cancelRename();
 	}
-</script>
 
-<svelte:document onclick={onDocumentClick} onkeydown={onDocumentKeydown} />
+	/**
+	 * Listen on the document this view actually lives in.
+	 *
+	 * `<svelte:document>` compiles to the global `document`, so a sidebar dragged
+	 * into a popout window never saw its own clicks or Escape — the menu and the
+	 * colour palette stayed open. `ownerDocument` follows the view instead.
+	 */
+	let rootEl: HTMLElement | null = $state(null);
+
+	$effect(() => {
+		const doc = rootEl?.ownerDocument;
+		if (!doc) return;
+
+		doc.addEventListener('click', onDocumentClick);
+		doc.addEventListener('keydown', onDocumentKeydown);
+		return () => {
+			doc.removeEventListener('click', onDocumentClick);
+			doc.removeEventListener('keydown', onDocumentKeydown);
+		};
+	});
+</script>
 
 {#snippet tabRow(entry: TabListEntry)}
 	{@const canDrag = entry.isVaultFile && !entry.pinned}
@@ -618,7 +637,7 @@
 	</div>
 {/snippet}
 
-<div class="tt-view">
+<div class="tt-view" bind:this={rootEl}>
 	<div class="view-head">
 		<span class="vh-title">{t('view.groups.title')}</span>
 		<button class="vh-new" onclick={createGroup}>
