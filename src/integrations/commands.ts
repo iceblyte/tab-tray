@@ -98,6 +98,9 @@ export class CommandRegistry {
 				void this.#controller.openSidebar();
 			},
 		});
+		// H6: same callback as `open-sidebar` since F9 merged into the one
+		// sidebar. Kept for one release because a user may have bound a hotkey
+		// to it; the label now says so, and 1.2.0 drops the id.
 		commands.set('open-tab-manager', {
 			name: t.t('cmd.openTabManager'),
 			callback: () => {

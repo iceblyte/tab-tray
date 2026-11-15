@@ -72,7 +72,7 @@ export const en = {
 	'cmd.newGroup': 'New group',
 	'cmd.collapseActiveGroup': "Collapse the active group's tabs",
 	'cmd.openSidebar': 'Open group sidebar',
-	'cmd.openTabManager': 'Open tab manager',
+	'cmd.openTabManager': 'Open group sidebar (legacy name)',
 	'cmd.collapseAllGroups': 'Collapse all groups',
 	'cmd.reopenClosed': 'Reopen closed tabs',
 	'cmd.recentClosed': 'Recently closed…',

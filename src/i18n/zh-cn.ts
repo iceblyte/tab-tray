@@ -64,7 +64,7 @@ export const zhCN: Record<I18nKey, string> = {
 	'cmd.newGroup': '新建分组',
 	'cmd.collapseActiveGroup': '收起当前分组的标签',
 	'cmd.openSidebar': '打开分组侧边栏',
-	'cmd.openTabManager': '打开标签管理面板',
+	'cmd.openTabManager': '打开分组侧栏（旧名称）',
 	'cmd.collapseAllGroups': '收起全部分组',
 	'cmd.reopenClosed': '重新打开关闭的标签',
 	'cmd.recentClosed': '最近关闭的标签…',
