@@ -231,6 +231,8 @@ reopenLast():
 | Notice 动作 | 展开/收起/关闭其他的 Notice 里加一个「撤销」按钮 | 最关键：误点的瞬间就在眼前，不需要去命令面板找 |
 | 命令 | `recent-closed`（「最近关闭的标签…」） | 打开列表视图：搜索、单条重开、全部重开 |
 
+> 这个列表的搜索框在 1.1.0 就已存在，但只匹配文件名、没有键盘操作。补齐方案见 [DESIGN-recent-closed-search.md](./DESIGN-recent-closed-search.md)。
+
 **「最近关闭」为什么是模态框而不是侧栏第四节**：侧栏已经有「已固定 / 未分组 / 库外 + 分组」四段，再加一段会把常用的分组挤下去；而「找十分钟前关掉的那个文件」是低频、短时的动作，适合用完即走。列表只在打开时快照一次，栈在模态期间不会变。
 
 **Notice 里的按钮怎么加**：`new Notice()` 后拿 `notice.messageEl`（1.8.7+ 正式字段），`createEl('button')` 并绑 `onclick`。popout 里的 Notice 是否可点仍需实测。
